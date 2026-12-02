@@ -1,0 +1,48 @@
+# ---------------------------------------------------------------------------
+# AeroMind dependencies
+#
+# ---------------------------------------------------------------------------
+
+# Phases 1-4 need everything down to and including the "orchestration + LLM"
+# block. The blocks below that are pinned now so the environment stays
+# reproducible as later phases land, but nothing in phases 8-16 is imported by
+# the current code.
+
+# --- core (Phase 1) --------------------------------------------------------
+pydantic==2.9.2
+pydantic-settings==2.5.2
+python-dotenv==1.0.1
+
+# --- tests (Phase 1) -------------------------------------------------------
+pytest==8.3.3
+pytest-asyncio==0.24.0
+
+# --- database (Phase 2) ----------------------------------------------------
+# Required from Phase 2 onwards. `pytest -m phase1` still runs without a
+# database, but these must be installed for the rest of the suite to import.
+sqlalchemy==2.0.35
+psycopg[binary]==3.2.3
+alembic==1.13.3
+
+# --- orchestration + LLM (Phases 3-5) --------------------------------------
+# No new dependency was added in Phase 4: the Gemini client below was already
+# pinned, and app/llm/provider.py imports it lazily so the test suite runs
+# without it.
+langgraph==0.2.34
+langchain-core==0.3.9
+langchain-google-genai==2.0.1
+google-generativeai==0.8.3
+
+# --- RAG (Phase 8) ---------------------------------------------------------
+pinecone-client==5.0.1
+
+# --- observability (Phase 13) ----------------------------------------------
+langsmith==0.1.129
+
+# --- API + dashboard (Phase 14) --------------------------------------------
+fastapi==0.115.0
+uvicorn[standard]==0.31.0
+streamlit==1.39.0
+plotly==5.24.1
+pandas==2.2.3
+httpx==0.27.2

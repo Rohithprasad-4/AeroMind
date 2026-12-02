@@ -1,0 +1,65 @@
+# ---------------------------------------------------------------------------
+# What never enters a build context.
+#
+# Two things matter here. The first is size: the context is uploaded to the
+# builder before anything runs, so a stray virtualenv or a .git history makes
+# every build slower for no benefit.
+#
+# The second matters more. `.env` holds real credentials, and a file in the
+# build context can end up in an image layer — where it survives being deleted
+# in a later layer and travels with the image wherever it is pushed. The
+# containers read their configuration from the environment that compose passes
+# them, never from a copied file, so `.env` has no reason to be here at all.
+# ---------------------------------------------------------------------------
+
+# secrets — never, under any circumstance
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# version control
+.git
+.gitignore
+
+# python build and cache artefacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# virtualenvs — large, and wrong for the image's architecture anyway
+.venv/
+venv/
+ENV/
+
+# test and tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# local runtime output: evaluation runs, logs, scratch databases
+results/
+data/runtime/
+data/*.db
+*.log
+
+# editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# docker's own files: nothing in the image needs them
+Dockerfile
+Dockerfile.*
+docker-compose.yml
+.dockerignore
+
+# node, in case a future phase adds any — not used today
+node_modules/

@@ -1,0 +1,147 @@
+{
+  "_comment": [
+    "Seed world for the AeroMind simulator. Coordinates are a fictional",
+    "operating area around Hyderabad; nothing here corresponds to a real site.",
+    "Kept as data rather than code so Phase 12 scenarios can load variants",
+    "without touching the simulator."
+  ],
+  "sites": [
+    {
+      "id": "MD-01",
+      "name": "Central Operations Dock",
+      "kind": "MAIN_DOCK",
+      "coordinates": { "latitude": 17.45, "longitude": 78.38 },
+      "operational_status": "OPERATIONAL",
+      "safety_status": "APPROVED",
+      "has_charging": true,
+      "charge_percent_per_minute": 1.5,
+      "approach_battery_cost": 1.0
+    },
+    {
+      "id": "SL-01",
+      "name": "North Rooftop Pad",
+      "kind": "SAFE_LANDING",
+      "coordinates": { "latitude": 17.472, "longitude": 78.3865 },
+      "operational_status": "OPERATIONAL",
+      "safety_status": "APPROVED",
+      "has_charging": true,
+      "charge_percent_per_minute": 0.8,
+      "approach_battery_cost": 3.0
+    },
+    {
+      "id": "SL-02",
+      "name": "Substation Yard Pad",
+      "kind": "SAFE_LANDING",
+      "coordinates": { "latitude": 17.441, "longitude": 78.412 },
+      "operational_status": "OPERATIONAL",
+      "safety_status": "APPROVED",
+      "has_charging": false,
+      "charge_percent_per_minute": 0.0,
+      "approach_battery_cost": 2.5
+    },
+    {
+      "id": "SL-03",
+      "name": "Riverside Pad",
+      "kind": "SAFE_LANDING",
+      "coordinates": { "latitude": 17.4285, "longitude": 78.361 },
+      "operational_status": "OFFLINE",
+      "safety_status": "APPROVED",
+      "has_charging": false,
+      "charge_percent_per_minute": 0.0,
+      "approach_battery_cost": 2.0
+    },
+    {
+      "id": "SL-04",
+      "name": "Warehouse Apron",
+      "kind": "SAFE_LANDING",
+      "coordinates": { "latitude": 17.489, "longitude": 78.399 },
+      "operational_status": "OPERATIONAL",
+      "safety_status": "RESTRICTED",
+      "has_charging": false,
+      "charge_percent_per_minute": 0.0,
+      "approach_battery_cost": 2.0
+    }
+  ],
+  "drones": [
+    {
+      "id": "D1",
+      "name": "Falcon",
+      "battery": 100.0,
+      "coordinates": { "latitude": 17.45, "longitude": 78.38 },
+      "status": "AVAILABLE",
+      "capabilities": ["RGB_CAMERA", "THERMAL_CAMERA", "ZOOM_CAMERA"],
+      "home_site_id": "MD-01"
+    },
+    {
+      "id": "D2",
+      "name": "Kestrel",
+      "battery": 92.0,
+      "coordinates": { "latitude": 17.45, "longitude": 78.38 },
+      "status": "AVAILABLE",
+      "capabilities": ["RGB_CAMERA", "THERMAL_CAMERA", "ZOOM_CAMERA", "NIGHT_FLIGHT"],
+      "home_site_id": "MD-01"
+    },
+    {
+      "id": "D3",
+      "name": "Harrier",
+      "battery": 64.0,
+      "coordinates": { "latitude": 17.45, "longitude": 78.38 },
+      "status": "AVAILABLE",
+      "capabilities": ["RGB_CAMERA", "LIDAR", "SPOTLIGHT", "SPEAKER"],
+      "home_site_id": "MD-01"
+    },
+    {
+      "id": "D4",
+      "name": "Merlin",
+      "battery": 38.0,
+      "coordinates": { "latitude": 17.45, "longitude": 78.38 },
+      "status": "AVAILABLE",
+      "capabilities": ["RGB_CAMERA"],
+      "home_site_id": "MD-01"
+    },
+    {
+      "id": "D5",
+      "name": "Osprey",
+      "battery": 88.0,
+      "coordinates": { "latitude": 17.45, "longitude": 78.38 },
+      "status": "AVAILABLE",
+      "capabilities": ["RGB_CAMERA", "THERMAL_CAMERA"],
+      "home_site_id": "MD-01",
+      "health": {
+        "flight_hours": 412.0,
+        "charge_cycles": 380,
+        "motor_vibration_index": 0.62,
+        "gps_fix_quality": 0.71
+      }
+    }
+  ],
+  "missions": [
+    {
+      "id": "M001",
+      "name": "Zone B perimeter inspection",
+      "priority": "HIGH",
+      "status": "PENDING",
+      "target": { "latitude": 17.468, "longitude": 78.405 },
+      "required_capabilities": ["RGB_CAMERA", "THERMAL_CAMERA"],
+      "estimated_duration_minutes": 60.0
+    },
+    {
+      "id": "M002",
+      "name": "Solar farm thermal survey",
+      "priority": "NORMAL",
+      "status": "PENDING",
+      "target": { "latitude": 17.421, "longitude": 78.428 },
+      "required_capabilities": ["THERMAL_CAMERA"],
+      "estimated_duration_minutes": 45.0
+    },
+    {
+      "id": "M003",
+      "name": "Night patrol, sector 4",
+      "priority": "NORMAL",
+      "status": "PENDING",
+      "target": { "latitude": 17.455, "longitude": 78.37 },
+      "required_capabilities": ["RGB_CAMERA", "NIGHT_FLIGHT"],
+      "estimated_duration_minutes": 40.0
+    }
+  ]
+}

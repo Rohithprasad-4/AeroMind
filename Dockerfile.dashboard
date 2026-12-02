@@ -1,0 +1,45 @@
+# ---------------------------------------------------------------------------
+# The AeroMind dashboard.
+#
+#   docker compose up --build
+#
+# A separate image from the API, for a reason worth stating. Phase 15's tests
+# assert that nothing under dashboard/ imports the application, SQLAlchemy or
+# LangGraph. Building it alone makes that structural: this image contains the
+# dashboard package and four libraries, so there is no app/ to import and no
+# database driver to import it with. A boundary that cannot be crossed by
+# accident is worth more than one that is only checked.
+#
+# It also holds no credentials. compose passes it exactly one variable,
+# AEROMIND_API_URL, and never the .env file — the dashboard has nothing to
+# authenticate to.
+# ---------------------------------------------------------------------------
+
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+COPY requirements-dashboard.txt ./
+RUN pip install --no-cache-dir -r requirements-dashboard.txt
+
+COPY dashboard ./dashboard
+
+RUN useradd --create-home --uid 10001 aeromind \
+    && chown -R aeromind:aeromind /app
+USER aeromind
+
+EXPOSE 8501
+
+# --server.headless keeps Streamlit from trying to open a browser it cannot
+# reach, and gatherUsageStats is off because a container that phones home from
+# an operations network is a surprise nobody wants.
+CMD ["streamlit", "run", "dashboard/app.py", \
+     "--server.address", "0.0.0.0", \
+     "--server.port", "8501", \
+     "--server.headless", "true", \
+     "--browser.gatherUsageStats", "false"]

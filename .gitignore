@@ -1,0 +1,31 @@
+# secrets
+.env
+*.pem
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.eggs/
+
+# tests / tooling
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# local runtime artefacts
+data/runtime/
+data/*.db
+*.log
+
+# editors / os
+.vscode/
+.idea/
+.DS_Store
+
+# generated evaluation runs (section 25: never committed)
+results/

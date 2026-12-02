@@ -1,0 +1,16 @@
+# ---------------------------------------------------------------------------
+# What the dashboard container installs — and nothing else.
+#
+# The dashboard talks to the API over HTTP and to nothing else. It has no
+# database driver, no LangGraph, no LangChain and no application package, so
+# the Phase 15 boundary is not only asserted by tests: in the container it is
+# not possible to cross, because the code and the libraries are not there.
+#
+# Every pin here must match requirements.txt exactly. That is not a convention
+# to remember — tests/test_deployment.py fails if the two files ever disagree.
+# ---------------------------------------------------------------------------
+
+streamlit==1.39.0
+plotly==5.24.1
+pandas==2.2.3
+httpx==0.27.2

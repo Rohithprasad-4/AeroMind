@@ -1,0 +1,144 @@
+# ---------------------------------------------------------------------------
+# AeroMind — local / demo deployment.
+#
+#   cp .env.example .env         # optional: only needed for live LLM keys
+#   docker compose up --build
+#
+#   API        http://localhost:8000
+#   Swagger    http://localhost:8000/docs
+#   Dashboard  http://localhost:8501
+#
+# Three services and one volume. No queue, no cache, no reverse proxy, no
+# orchestrator: nothing here needs them, and infrastructure that exists to look
+# serious is infrastructure somebody has to maintain.
+#
+# This is a local deployment, not an internet-facing one. README's "Local vs
+# production" section says plainly what would have to change first; the short
+# version is that Postgres is reachable on localhost with a development
+# password and nothing terminates TLS.
+#
+# The credentials below are development defaults, deliberately visible and
+# deliberately worthless. Anything real comes from .env, which is git-ignored
+# and never enters an image.
+# ---------------------------------------------------------------------------
+
+name: aeromind
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aeromind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aeromind}
+      POSTGRES_DB: ${POSTGRES_DB:-aeromind}
+    ports:
+      # Published so psql and the host test suite can reach it. On a shared
+      # machine, drop this line: the API reaches it over the compose network
+      # without it.
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Creates the throwaway database the integration tests use. Runs only on
+      # first initialisation of the volume.
+      - ./data/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    networks:
+      default:
+        aliases:
+          # Phases 2-15 documented this host as `db`. Both names resolve, so
+          # an older DATABASE_URL in somebody's .env keeps working.
+          - db
+    healthcheck:
+      # "The container started" is not "the database accepts connections":
+      # Postgres briefly starts, runs its init scripts and restarts itself.
+      # pg_isready is the real signal, and -d is what makes it check the
+      # application's database rather than the default one.
+      test:
+        ["CMD-SHELL",
+         "pg_isready -U ${POSTGRES_USER:-aeromind} -d ${POSTGRES_DB:-aeromind}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      # Optional: the stack runs with no .env at all, because every optional
+      # subsystem has a deterministic path. Supply one to use live LLM, vision,
+      # Pinecone or LangSmith credentials.
+      - path: .env
+        required: false
+    environment:
+      # Derived from the POSTGRES_* values above rather than set separately, so
+      # there is one source of truth for the credentials. `postgres` is the
+      # service name on the compose network — never localhost, which inside
+      # this container is the container itself.
+      DATABASE_URL: >-
+        postgresql+psycopg://${POSTGRES_USER:-aeromind}:${POSTGRES_PASSWORD:-aeromind}@postgres:5432/${POSTGRES_DB:-aeromind}
+      # A separate, throwaway database for the evaluation harness, which
+      # truncates whatever it is given before writing its own scenario worlds.
+      # Pointed at the live fleet it would wipe the fleet's persisted state, so
+      # it is pointed here instead. Created by data/init-test-db.sql on the
+      # volume's first initialisation and migrated by the entrypoint. The name
+      # is fixed rather than a variable because that SQL file spells it out —
+      # an override here would point at a database nothing creates.
+      AEROMIND_TEST_DATABASE_URL: >-
+        postgresql+psycopg://${POSTGRES_USER:-aeromind}:${POSTGRES_PASSWORD:-aeromind}@postgres:5432/aeromind_test
+      # Seed the fleet on first start only. See scripts/docker-entrypoint.sh.
+      AEROMIND_SEED_ON_EMPTY: "true"
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+    depends_on:
+      postgres:
+        # Waits for the healthcheck above, not merely for the container to
+        # exist. This is what replaces `sleep 30`.
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      # The API's own readiness endpoint, reached with the standard library —
+      # the slim image has no curl, and adding one for a healthcheck is a
+      # package to patch forever.
+      test:
+        ["CMD-SHELL",
+         "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status==200 else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    environment:
+      # The whole configuration of the dashboard. `api` is the service name on
+      # the compose network; localhost inside this container would be the
+      # dashboard itself and would fail with a connection refused.
+      AEROMIND_API_URL: http://api:8000
+    # Deliberately no env_file. The dashboard authenticates to nothing, so it
+    # is given no credentials — and a .env carrying AEROMIND_API_URL=localhost
+    # for host development cannot leak in and point it at itself.
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${DASHBOARD_PORT:-8501}:8501"
+    healthcheck:
+      test:
+        ["CMD-SHELL",
+         "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4).status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  # Named, so `docker compose down` keeps the fleet's history and
+  # `docker compose up` finds it again. `down -v` is what deletes it, and that
+  # has to be typed on purpose.
+  pgdata:
